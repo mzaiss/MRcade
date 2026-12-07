@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MRcade</title>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --surface: #141821;
+      --border: #232a36;
+      --text: #e6eaf2;
+      --muted: #9fb0cc;
+      --accent: #2d6cdf;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -20%, #1a2333 0%, transparent 55%),
+        linear-gradient(180deg, var(--bg) 0%, #080a0d 100%);
+    }
+
+    .portal {
+      width: 100%;
+      max-width: 420px;
+    }
+
+    header {
+      margin-bottom: 28px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .tagline {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .games {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .games a {
+      display: block;
+      padding: 16px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: inherit;
+      text-decoration: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .games a:hover,
+    .games a:focus-visible {
+      border-color: var(--accent);
+      background: #182030;
+      outline: none;
+    }
+
+    .games .title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .games .desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    footer {
+      margin-top: 36px;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #5a6a82;
+    }
+  </style>
+</head>
+<body>
+  <div class="portal">
+    <header>
+      <h1>MRcade</h1>
+      <p class="tagline">Mixed reality arcade games and visualizations</p>
+    </header>
+
+    <ul class="games">
+      <li>
+        <a href="MRcade_kspace/index.html">
+          <div class="title">K-Space</div>
+          <div class="desc">FFT mask playground with optional phone tilt control</div>
+        </a>
+      </li>
+      <li>
+        <a href="kartist/index.html">
+          <div class="title">Kartist</div>
+          <div class="desc">Vector shapes you can move and resize, with live k-space</div>
+        </a>
+      </li>
+    </ul>
+
+    <footer>Play with your world</footer>
+  </div>
+</body>
+</html>
