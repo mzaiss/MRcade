@@ -13,15 +13,21 @@ const thickEl = document.getElementById("thick");
 const filledEl = document.getElementById("filled");
 const colorEl = document.getElementById("color");
 const displayEl = document.getElementById("display");
+const uploadEl = document.getElementById("upload");
 
 const sr = new Float32Array(N * N);
 const sg = new Float32Array(N * N);
 const sb = new Float32Array(N * N);
+const ur = new Float32Array(N * N);
+const ug = new Float32Array(N * N);
+const ub = new Float32Array(N * N);
+const mask = new Uint8Array(N * N);
 const re = new Float32Array(N * N);
 const im = new Float32Array(N * N);
 const mr = new Float32Array(N * N);
 const mg = new Float32Array(N * N);
 const mb = new Float32Array(N * N);
+let hasUpload = false;
 const objectImage = objectCtx.createImageData(N, N);
 const kImage = kCtx.createImageData(N, N);
 const fft = createFFT2D(N);
@@ -414,12 +420,182 @@ function rasterShape(shape) {
   paintBBox(shape.x - rad, shape.y - rad, shape.x + rad, shape.y + rad, (x, y) => covers(shape, x, y), rgb);
 }
 
-function rasterize() {
+function composeMode() {
+  if (!hasUpload) return "image";
+  const el = document.querySelector('input[name="compose"]:checked');
+  const value = el ? el.value : "image";
+  return value === "mask" || value === "inverse" ? value : "image";
+}
+
+function syncComposeUi() {
+  document.querySelectorAll('input[name="compose"]').forEach((el) => {
+    if (el.value === "image") {
+      el.disabled = false;
+      return;
+    }
+    el.disabled = !hasUpload;
+  });
+  if (!hasUpload) {
+    const imageRadio = document.querySelector('input[name="compose"][value="image"]');
+    if (imageRadio) imageRadio.checked = true;
+  }
+}
+
+function setUploadStatus(text) {
+  const el = document.getElementById("uploadStatus");
+  if (el) el.textContent = text;
+}
+
+function stampMask(cx, cy, r) {
+  const r2 = r * r;
+  const x0 = Math.max(0, Math.floor(cx - r));
+  const y0 = Math.max(0, Math.floor(cy - r));
+  const x1 = Math.min(N - 1, Math.ceil(cx + r));
+  const y1 = Math.min(N - 1, Math.ceil(cy + r));
+  for (let y = y0; y <= y1; y++) {
+    const dy = y - cy;
+    const row = y * N;
+    for (let x = x0; x <= x1; x++) {
+      const dx = x - cx;
+      if (dx * dx + dy * dy <= r2) mask[row + x] = 1;
+    }
+  }
+}
+
+function fillMaskFromShape(shape) {
+  mask.fill(0);
+  if (!shape) return;
+  if (shape.type === "stroke") {
+    const pts = shape.points;
+    const r = Math.max(0.5, shape.thick);
+    if (!pts || !pts.length) return;
+    if (pts.length === 1) {
+      stampMask(pts[0].x, pts[0].y, r);
+      return;
+    }
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1];
+      const b = pts[i];
+      const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)));
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        stampMask(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, r);
+      }
+    }
+    return;
+  }
+  const rad = shapeRadius(shape) + 2;
+  const xa = Math.max(0, Math.floor(shape.x - rad));
+  const ya = Math.max(0, Math.floor(shape.y - rad));
+  const xb = Math.min(N - 1, Math.ceil(shape.x + rad));
+  const yb = Math.min(N - 1, Math.ceil(shape.y + rad));
+  for (let y = ya; y <= yb; y++) {
+    const row = y * N;
+    for (let x = xa; x <= xb; x++) {
+      if (covers(shape, x, y)) mask[row + x] = 1;
+    }
+  }
+}
+
+function rasterizeDrawing() {
   sr.fill(0);
   sg.fill(0);
   sb.fill(0);
   for (let i = 0; i < shapes.length; i++) rasterShape(shapes[i]);
   if (draft) rasterStroke(draft);
+}
+
+function rasterizeMaskedUpload(mode) {
+  sr.set(ur);
+  sg.set(ug);
+  sb.set(ub);
+  const shape = draft || (shapes.length ? shapes[shapes.length - 1] : null);
+  fillMaskFromShape(shape);
+  const invert = mode === "inverse";
+  for (let i = 0; i < mask.length; i++) {
+    const cut = invert ? mask[i] : !mask[i];
+    if (!cut) continue;
+    sr[i] = 0;
+    sg[i] = 0;
+    sb[i] = 0;
+  }
+}
+
+function rasterize() {
+  const mode = composeMode();
+  if (mode === "image") {
+    rasterizeDrawing();
+    return;
+  }
+  rasterizeMaskedUpload(mode);
+}
+
+function ingestImage(img) {
+  const c = document.createElement("canvas");
+  c.width = N;
+  c.height = N;
+  const ctx = c.getContext("2d", { alpha: false, willReadFrequently: true });
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, N, N);
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+  if (!iw || !ih) throw new Error("empty image");
+  const scale = Math.min(N / iw, N / ih);
+  const w = iw * scale;
+  const h = ih * scale;
+  ctx.drawImage(img, (N - w) * 0.5, (N - h) * 0.5, w, h);
+  const data = ctx.getImageData(0, 0, N, N).data;
+  for (let i = 0, p = 0; i < ur.length; i++, p += 4) {
+    ur[i] = data[p] / 255;
+    ug[i] = data[p + 1] / 255;
+    ub[i] = data[p + 2] / 255;
+  }
+}
+
+function setComposeMode(value) {
+  const el = document.querySelector(`input[name="compose"][value="${value}"]`);
+  if (el && !el.disabled) el.checked = true;
+}
+
+function loadUpload(file) {
+  if (!file) return;
+  setUploadStatus("Loading…");
+  const reader = new FileReader();
+  reader.onerror = () => setUploadStatus("Load failed");
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        ingestImage(img);
+        hasUpload = true;
+        syncComposeUi();
+        setComposeMode("mask");
+        setUploadStatus(file.name);
+        schedule();
+      } catch (err) {
+        hasUpload = false;
+        syncComposeUi();
+        setUploadStatus("Load failed");
+      }
+    };
+    img.onerror = () => {
+      setUploadStatus("Load failed");
+      syncComposeUi();
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearUpload() {
+  ur.fill(0);
+  ug.fill(0);
+  ub.fill(0);
+  hasUpload = false;
+  if (uploadEl) uploadEl.value = "";
+  setUploadStatus("No image");
+  syncComposeUi();
+  schedule();
 }
 
 function hitStroke(shape, x, y) {
@@ -779,6 +955,19 @@ colorEl.addEventListener("input", () => {
   shape.color = colorEl.value;
   schedule();
 });
+
+uploadEl.addEventListener("change", () => {
+  const file = uploadEl.files && uploadEl.files[0];
+  if (file) loadUpload(file);
+});
+
+document.getElementById("clearImage").addEventListener("click", clearUpload);
+
+document.querySelectorAll('input[name="compose"]').forEach((el) => {
+  el.addEventListener("change", schedule);
+});
+
+syncComposeUi();
 
 const rotateBtn = document.getElementById("rotate");
 let rotateTimer = 0;

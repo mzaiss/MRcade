@@ -44,12 +44,22 @@
 
     .back:hover { color: var(--text); }
 
-    .presets, .tools {
+    .presets,     .tools, .compose {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
       align-items: center;
       margin-bottom: 12px;
+    }
+
+    .compose {
+      margin-top: -4px;
+    }
+
+    input[type="file"] {
+      max-width: 180px;
+      font-size: 0.75rem;
+      color: var(--muted);
     }
 
     button, .check {
@@ -192,6 +202,15 @@
           <option value="deep">Deep log</option>
         </select>
       </label>
+    </div>
+
+    <div class="compose">
+      <label class="check">Image <input id="upload" type="file" accept="image/*"></label>
+      <button type="button" id="clearImage">Clear image</button>
+      <span class="angle" id="uploadStatus">No image</span>
+      <label class="check"><input type="radio" name="compose" value="image" checked> Drawing only</label>
+      <label class="check"><input type="radio" name="compose" value="mask" disabled> Last shape = mask</label>
+      <label class="check"><input type="radio" name="compose" value="inverse" disabled> Last shape = inverse mask</label>
     </div>
 
     <div class="stage">
