@@ -33,7 +33,7 @@
 
     .portal {
       width: 100%;
-      max-width: 420px;
+      max-width: 560px;
     }
 
     header {
@@ -61,8 +61,11 @@
     }
 
     .games a {
-      display: block;
-      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 198px 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 14px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -76,6 +79,16 @@
       border-color: var(--accent);
       background: #182030;
       outline: none;
+    }
+
+    .games img {
+      width: 198px;
+      height: auto;
+      object-fit: contain;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0b0d10;
+      display: block;
     }
 
     .games .title {
@@ -107,15 +120,21 @@
 
     <ul class="games">
       <li>
-        <a href="kemojis/index.html">
-          <div class="title">Kemojis</div>
-          <div class="desc">FFT mask playground with optional phone tilt control</div>
+        <a href="./kemojis/index.html">
+          <img src="./kemojis/thumbnail.gif" alt="Kemojis" width="198">
+          <div>
+            <div class="title">Kemojis</div>
+            <div class="desc">FFT mask playground with optional phone tilt control</div>
+          </div>
         </a>
       </li>
       <li>
-        <a href="kartist/index.html">
-          <div class="title">Kartist</div>
-          <div class="desc">Vector shapes you can move and resize, with live k-space</div>
+        <a href="./kartist/index.html">
+          <img src="./kartist/thumbnail.gif" alt="Kartist" width="198">
+          <div>
+            <div class="title">Kartist</div>
+            <div class="desc">Vector shapes you can move and resize, with live k-space</div>
+          </div>
         </a>
       </li>
     </ul>
