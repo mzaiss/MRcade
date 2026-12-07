@@ -1,4 +1,4 @@
-# K-Space Emoji FFT + Remote Tilt Controller
+# Kemojis
 
 This project lets you:
 - Run a local emoji-to-FFT visualizer (offline, no server).

@@ -6,7 +6,7 @@ A collection of fun mixed reality games that blend the digital and physical worl
 
 ## Games
 
-### 🚀 [MRcade: K-Space Invaders](./MRcade_kspace/)
+### 🚀 [Kemojis](./kemojis/)
 A mixed reality take on the classic space invaders game, where players use their phone as a controller to defend against alien invaders in their real-world environment.
 
 ## Getting Started

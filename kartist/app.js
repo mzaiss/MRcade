@@ -36,7 +36,7 @@ function parseHex(hex) {
 }
 
 function shapeRgb(shape) {
-  return parseHex(shape.color || "#0000ff");
+  return parseHex(shape.color || "#0100ff");
 }
 
 const shapes = [];
@@ -73,7 +73,7 @@ function makeShape(type, x, y) {
     size: 40,
     thick: 8,
     filled: filledEl.checked,
-    color: colorEl.value || "#0000ff",
+    color: colorEl.value || "#0100ff",
   };
   if (type === "disk") shape.size = 36;
   else if (type === "square") shape.size = 40;
@@ -450,7 +450,7 @@ function syncSliders() {
   filledEl.disabled = !shape || shape.type === "stroke" || shape.type === "ring";
   colorEl.disabled = !shape;
   if (!shape) return;
-  colorEl.value = shape.color || "#0000ff";
+  colorEl.value = shape.color || "#0100ff";
   if (shape.type !== "stroke" && shape.type !== "ring") filledEl.checked = !!shape.filled;
   if (mode !== "thick") sizeEl.value = String(Math.round(shape.size));
   if (mode !== "size") thickEl.value = String(Math.round(shape.thick));
@@ -662,7 +662,7 @@ objectCanvas.addEventListener("pointerdown", (e) => {
     draft = {
       type: "stroke",
       thick: Math.max(1, Number(thickEl.value)),
-      color: colorEl.value || "#0000ff",
+      color: colorEl.value || "#0100ff",
       points: [{ x, y }],
     };
     schedule();
