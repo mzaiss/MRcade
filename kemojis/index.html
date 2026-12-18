@@ -7,7 +7,10 @@
   <style>
     *{box-sizing:border-box}
     body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;margin:0;padding:4px;background:#0b0d10;color:#e6eaf2;min-height:100vh}
-    h1{font-size:16px;margin:0 0 6px;text-align:center}
+    header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 6px 6px}
+    h1{font-size:16px;margin:0;text-align:left}
+    .back{color:#e6eaf2;font-size:16px;font-weight:800;letter-spacing:0.01em;text-decoration:none;white-space:nowrap}
+    .back:hover{color:#fff}
     .row{display:flex;gap:4px;flex-wrap:wrap;align-items:flex-start;justify-content:center;flex-direction:column}
     .panel{background:#141821;border:1px solid #232a36;border-radius:6px;padding:4px;flex:1;min-width:0;width:100%}
     canvas{image-rendering:pixelated;background:#0b0d10;border:1px solid #232a36;width:100%;height:auto;max-width:100%;aspect-ratio:1;margin:0 auto;display:block}
@@ -24,7 +27,8 @@
     
     @media (max-width: 768px) {
       body{padding:2px}
-      h1{font-size:14px;margin:0 0 4px}
+      h1{font-size:14px;margin:0}
+      .back{font-size:14px}
       .controls{gap:2px;margin-bottom:4px}
       .checkbox-grid{gap:1px 6px}
       .tilt-controls{gap:1px}
@@ -44,7 +48,8 @@
       .tilt-controls{flex-direction:column;align-items:center;gap:1px}
       .panel{max-width:100%}
       canvas{max-width:70%;margin:0 auto}
-      h1{font-size:12px;margin:0 0 2px}
+      h1{font-size:12px;margin:0}
+      .back{font-size:13px}
       .caption{font-size:8px}
     }
     
@@ -60,7 +65,8 @@
       .row{flex-direction:row;gap:8px}
       .panel{width:50%;max-width:50%}
       canvas{max-width:100%;margin:0}
-      h1{font-size:14px;margin:0 0 4px}
+      h1{font-size:14px;margin:0}
+      .back{font-size:14px}
       .controls{gap:4px;margin-bottom:4px}
       .checkbox-grid{grid-template-columns:1fr 1fr;gap:2px 8px}
       .tilt-controls{gap:2px}
@@ -73,7 +79,10 @@
   <script defer src="app.js"></script>
 </head>
 <body>
-  <h1>Kemojis</h1>
+  <header>
+    <h1>Kemojis</h1>
+    <a class="back" href="../index.html">back to MRcade</a>
+  </header>
   <div class="row">
     <div class="panel">
       <canvas id="recon" width="64" height="64"></canvas>
