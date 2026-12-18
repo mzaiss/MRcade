@@ -5,21 +5,23 @@ const LABEL = {
   wm: "White matter",
   gm: "Gray matter",
   csf: "CSF",
+  vessels: "Vessels",
 };
 const COLOR = {
   fat: "#e2b657",
   wm: "#d5dde8",
   gm: "#7f93a8",
   csf: "#3ec8c6",
+  vessels: "#d46a6a",
 };
 const AMBER = [255, 176, 48];
 const BLUE = [70, 150, 255];
+const TARGET = "csf";
 const ARM_MS = 200;
 const FLIP_MS = 340;
-const T_AXIS = 4.2;
+const T_AXIS = 5;
 const HOT = 0.08;
 
-const tissuesEl = document.getElementById("tissues");
 const invertBtn = document.getElementById("invert");
 const exciteBtn = document.getElementById("excite");
 const clockEl = document.getElementById("clock");
@@ -30,25 +32,19 @@ const plot = document.getElementById("plot");
 const plotCtx = plot.getContext("2d");
 const magCanvas = document.getElementById("mag");
 const phaseCanvas = document.getElementById("phase");
-const magEdge = document.getElementById("magEdge");
-const phaseEdge = document.getElementById("phaseEdge");
 
 let nx = 0;
 let ny = 0;
 let nxy = 0;
 let tissues = [];
-let selected = 0;
+let csf = null;
 let pdSum = null;
 let scale = 1;
 let frameS = null;
 let magCtx;
 let phaseCtx;
-let edgeCtxA;
-let edgeCtxB;
 let magImg;
 let phaseImg;
-let edgeImg;
-let buttons = [];
 
 // eq → (arm) → flip → run → shot
 let mode = "eq";
@@ -58,7 +54,7 @@ let flipStart = 0;
 let runStart = 0;
 let shotT = 0;
 let score = null;
-let best = {};
+let best = null;
 let ready = false;
 let hold = false;
 
@@ -102,8 +98,7 @@ function parseNifti(buffer) {
   if (datatype !== 16) throw new Error("Expected float32 NIfTI, got type " + datatype);
   const count = x * y * z * t;
   const offset = Math.round(vox);
-  let data;
-  data = new Float32Array(count);
+  const data = new Float32Array(count);
   for (let i = 0; i < count; i++) {
     data[i] = view.getFloat32(offset + i * 4, le) * slope + inter;
   }
@@ -115,43 +110,6 @@ function plane(nifti, index) {
   const voxels = nifti.nx * nifti.ny * nifti.nz;
   const start = index * voxels;
   return nifti.data.subarray(start, start + voxels);
-}
-
-function hexRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-function edgesOf(density) {
-  const inside = (x, y) => {
-    if (x < 0 || y < 0 || x >= nx || y >= ny) return false;
-    return density[x + nx * y] >= 0.12;
-  };
-  const edge = new Uint8Array(nxy);
-  const mark = (x, y) => {
-    if (x < 0 || y < 0 || x >= nx || y >= ny) return;
-    edge[x + nx * y] = 1;
-  };
-  for (let y = 0; y < ny; y++) {
-    for (let x = 0; x < nx; x++) {
-      if (!inside(x, y)) continue;
-      const steps = [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ];
-      for (let s = 0; s < steps.length; s++) {
-        const dx = steps[s][0];
-        const dy = steps[s][1];
-        if (!inside(x + dx, y + dy)) {
-          mark(x, y);
-          mark(x + dx, y + dy);
-        }
-      }
-    }
-  }
-  return edge;
 }
 
 async function loadPhantom() {
@@ -180,16 +138,12 @@ async function loadPhantom() {
       name,
       label: LABEL[name] || name,
       color: COLOR[name] || "#9fb0cc",
-      rgb: hexRgb(COLOR[name] || "#9fb0cc"),
       t1,
       density,
-      edge: null,
     };
   });
-  tissues.sort((a, b) => a.t1 - b.t1);
-  tissues.forEach((tissue) => {
-    tissue.edge = edgesOf(tissue.density);
-  });
+  csf = tissues.find((tissue) => tissue.name === TARGET);
+  if (!csf) throw new Error("This phantom has no CSF.");
 
   pdSum = new Float32Array(nxy);
   scale = 0;
@@ -202,15 +156,12 @@ async function loadPhantom() {
   if (scale <= 0) throw new Error("Phantom density is empty.");
   frameS = new Float32Array(pdSum);
 
-  magCanvas.width = phaseCanvas.width = magEdge.width = phaseEdge.width = nx;
-  magCanvas.height = phaseCanvas.height = magEdge.height = phaseEdge.height = ny;
+  magCanvas.width = phaseCanvas.width = nx;
+  magCanvas.height = phaseCanvas.height = ny;
   magCtx = magCanvas.getContext("2d", { willReadFrequently: true });
   phaseCtx = phaseCanvas.getContext("2d", { willReadFrequently: true });
-  edgeCtxA = magEdge.getContext("2d");
-  edgeCtxB = phaseEdge.getContext("2d");
   magImg = magCtx.createImageData(nx, ny);
   phaseImg = phaseCtx.createImageData(nx, ny);
-  edgeImg = edgeCtxA.createImageData(nx, ny);
 }
 
 function setText(el, text) {
@@ -226,35 +177,25 @@ function currentT(ts) {
 function paintImages() {
   const mag = magImg.data;
   const phase = phaseImg.data;
-  const edge = tissues[selected].edge;
-  const rgb = tissues[selected].rgb;
-  const line = edgeImg.data;
-  line.fill(0);
   for (let i = 0; i < nxy; i++) {
     const s = frameS[i];
     const magN = Math.min(1, Math.abs(s) / scale);
     const g = Math.round(magN * 255);
     const o = i * 4;
-    const src = s >= 0 ? AMBER : BLUE;
     mag[o] = g;
     mag[o + 1] = g;
     mag[o + 2] = g;
     mag[o + 3] = 255;
-    phase[o] = Math.round(src[0] * magN);
-    phase[o + 1] = Math.round(src[1] * magN);
-    phase[o + 2] = Math.round(src[2] * magN);
+    // Phase is only 0 or π, at full color. It flips where S crosses zero.
+    // Empty background stays black so the exterior is not a solid phase.
+    const src = pdSum[i] > 0 ? (s >= 0 ? AMBER : BLUE) : null;
+    phase[o] = src ? src[0] : 0;
+    phase[o + 1] = src ? src[1] : 0;
+    phase[o + 2] = src ? src[2] : 0;
     phase[o + 3] = 255;
-    if (edge[i]) {
-      line[o] = rgb[0];
-      line[o + 1] = rgb[1];
-      line[o + 2] = rgb[2];
-      line[o + 3] = 255;
-    }
   }
   magCtx.putImageData(magImg, 0, 0);
   phaseCtx.putImageData(phaseImg, 0, 0);
-  edgeCtxA.putImageData(edgeImg, 0, 0);
-  edgeCtxB.putImageData(edgeImg, 0, 0);
 }
 
 function fillEquilibrium() {
@@ -309,33 +250,24 @@ function drawPlot(tCursor, showCursor) {
   g.lineTo(w - padR, yOf(0));
   g.stroke();
 
+  g.beginPath();
+  g.strokeStyle = csf.color;
+  g.lineWidth = 2.4 * dpr;
   const steps = 240;
-  for (let k = 0; k < tissues.length; k++) {
-    const tissue = tissues[k];
-    const on = k === selected;
-    g.beginPath();
-    g.strokeStyle = tissue.color;
-    g.globalAlpha = on ? 1 : 0.45;
-    g.lineWidth = (on ? 2.4 : 1.15) * dpr;
-    for (let s = 0; s <= steps; s++) {
-      const t = (T_AXIS * s) / steps;
-      const v = 1 - 2 * Math.exp(-t / tissue.t1);
-      const x = xOf(t);
-      const y = yOf(v);
-      if (s === 0) g.moveTo(x, y);
-      else g.lineTo(x, y);
-    }
-    g.stroke();
-    if (on) {
-      const tn = Sig.nullTime(tissue.t1);
-      g.globalAlpha = 1;
-      g.fillStyle = tissue.color;
-      g.beginPath();
-      g.arc(xOf(tn), yOf(0), 3.4 * dpr, 0, Math.PI * 2);
-      g.fill();
-    }
+  for (let s = 0; s <= steps; s++) {
+    const t = (T_AXIS * s) / steps;
+    const v = 1 - 2 * Math.exp(-t / csf.t1);
+    const x = xOf(t);
+    const y = yOf(v);
+    if (s === 0) g.moveTo(x, y);
+    else g.lineTo(x, y);
   }
-  g.globalAlpha = 1;
+  g.stroke();
+  const tn = Sig.nullTime(csf.t1);
+  g.fillStyle = csf.color;
+  g.beginPath();
+  g.arc(xOf(tn), yOf(0), 3.4 * dpr, 0, Math.PI * 2);
+  g.fill();
 
   if (showCursor) {
     const x = xOf(tCursor);
@@ -362,10 +294,9 @@ function drawPlot(tCursor, showCursor) {
 }
 
 function paintHud(ts) {
-  const tissue = tissues[selected];
   const t = currentT(ts);
   let fraction = 1;
-  if (mode === "run" || mode === "shot") fraction = Sig.tissueRmse(tissue.density, tissue.t1, t).fraction;
+  if (mode === "run" || mode === "shot") fraction = Sig.tissueRmse(csf.density, csf.t1, t).fraction;
 
   invertBtn.disabled = !ready || mode === "arm" || mode === "flip";
   exciteBtn.disabled = mode !== "run";
@@ -383,15 +314,19 @@ function paintHud(ts) {
     scoreEl.className = score.value >= 95 ? "good" : score.value >= 80 ? "ok" : "poor";
   }
 
-  const bestValue = best[tissue.name];
   setText(
     metaEl,
-    tissue.label + " · T1 " + tissue.t1.toFixed(3) + " s · best " + (bestValue == null ? "—" : bestValue)
+    "CSF · T1 " +
+      csf.t1.toFixed(3) +
+      " s · null " +
+      Sig.nullTime(csf.t1).toFixed(3) +
+      " s · best " +
+      (best == null ? "—" : best)
   );
 
   if (!ready) return;
   if (mode === "eq") {
-    setText(statusEl, "Equilibrium. Invert to tip every tissue from +M₀ to −M₀.");
+    setText(statusEl, "Equilibrium. Invert to tip the brain from +M₀ to −M₀.");
   } else if (mode === "arm") {
     setText(statusEl, "Returning to equilibrium.");
   } else if (mode === "flip") {
@@ -400,17 +335,15 @@ function paintHud(ts) {
     setText(
       statusEl,
       fraction < HOT
-        ? "Now — " + tissue.label + " is near the null."
-        : "TI " + t.toFixed(3) + " s. Excite when " + tissue.label + " crosses zero."
+        ? "Now — CSF is near the null."
+        : "TI " + t.toFixed(3) + " s. Excite when CSF crosses zero."
     );
   } else if (score) {
-    const scored = tissues.find((item) => item.name === score.name) || tissue;
     const rmsePct = (score.fraction * 100).toFixed(1);
-    const nullAt = Sig.nullTime(scored.t1);
+    const nullAt = Sig.nullTime(csf.t1);
     setText(
       statusEl,
-      scored.label +
-        " RMSE " +
+      "CSF RMSE " +
         rmsePct +
         "% of M₀. Score " +
         score.value +
@@ -421,25 +354,6 @@ function paintHud(ts) {
         " s."
     );
   }
-}
-
-function selectTissue(index) {
-  selected = index;
-  buttons.forEach((btn, k) => btn.classList.toggle("active", k === index));
-}
-
-function buildButtons() {
-  tissues.forEach((tissue, index) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = tissue.label + " " + tissue.t1.toFixed(2) + " s";
-    btn.style.borderBottomColor = tissue.color;
-    btn.style.borderBottomWidth = "2px";
-    btn.addEventListener("click", () => selectTissue(index));
-    tissuesEl.appendChild(btn);
-    buttons.push(btn);
-  });
-  selectTissue(0);
 }
 
 function invert(ts) {
@@ -458,11 +372,10 @@ function invert(ts) {
 function excite(ts) {
   if (mode !== "run") return;
   const t = Math.max(0, (ts - runStart) / 1000);
-  const tissue = tissues[selected];
-  const result = Sig.tissueRmse(tissue.density, tissue.t1, t);
+  const result = Sig.tissueRmse(csf.density, csf.t1, t);
   const value = Sig.scorePercent(result.fraction);
-  score = { value, fraction: result.fraction, t, name: tissue.name };
-  if (best[tissue.name] == null || value > best[tissue.name]) best[tissue.name] = value;
+  score = { value, fraction: result.fraction, t, name: csf.name };
+  if (best == null || value > best) best = value;
   shotT = t;
   mode = "shot";
   fillRecovery(t);
@@ -521,18 +434,17 @@ function frame(ts) {
 async function main() {
   try {
     await loadPhantom();
-    buildButtons();
     ready = true;
     fillEquilibrium();
     paintImages();
     paintHud(performance.now());
     window.__air = {
       tissues,
+      csf,
       nx,
       ny,
-      scoreAt(name, t) {
-        const tissue = tissues.find((item) => item.name === name);
-        const result = Sig.tissueRmse(tissue.density, tissue.t1, t);
+      scoreAt(t) {
+        const result = Sig.tissueRmse(csf.density, csf.t1, t);
         return { fraction: result.fraction, score: Sig.scorePercent(result.fraction) };
       },
       pixel(which, x, y) {
@@ -553,37 +465,76 @@ async function main() {
   requestAnimationFrame(frame);
 }
 
-function purePixel(tissue) {
+function csfPixel() {
+  let bestI = -1;
+  let bestRho = 0;
   for (let i = 0; i < nxy; i++) {
-    if (tissue.edge[i] || tissue.density[i] < 0.45) continue;
+    const rho = csf.density[i];
+    if (rho < 0.7 || rho <= bestRho) continue;
     let other = 0;
     for (let k = 0; k < tissues.length; k++) {
-      if (k !== tissues.indexOf(tissue)) other += tissues[k].density[i];
+      if (tissues[k] !== csf) other += tissues[k].density[i];
     }
-    if (other < 0.02) return i;
+    if (other < 0.05) {
+      bestRho = rho;
+      bestI = i;
+    }
   }
-  return -1;
+  return bestI;
+}
+
+function sameRgb(got, want) {
+  return got[0] === want[0] && got[1] === want[1] && got[2] === want[2];
 }
 
 function runSelfTest() {
   const problems = [];
-  const names = tissues.map((t) => t.name).join(",");
-  if (names !== "fat,wm,gm,csf") problems.push("names " + names);
-  tissues.forEach((tissue) => {
-    const atNull = window.__air.scoreAt(tissue.name, Sig.nullTime(tissue.t1));
-    if (atNull.score !== 100 || atNull.fraction > 1e-6) problems.push(tissue.name + " null " + atNull.fraction);
-    const atStart = window.__air.scoreAt(tissue.name, 0);
-    if (atStart.score !== 0 || Math.abs(atStart.fraction - 1) > 1e-6) problems.push(tissue.name + " t0");
-    const p = purePixel(tissue);
-    if (p < 0) return;
+  const atNull = window.__air.scoreAt(Sig.nullTime(csf.t1));
+  if (atNull.score !== 100 || atNull.fraction > 1e-6) problems.push("csf null " + atNull.fraction);
+  const atStart = window.__air.scoreAt(0);
+  if (atStart.score !== 0 || Math.abs(atStart.fraction - 1) > 1e-6) problems.push("csf t0");
+
+  const p = csfPixel();
+  if (p < 0) problems.push("no csf voxel");
+  else {
     const x = p % nx;
     const y = (p - x) / nx;
+    const tn = Sig.nullTime(csf.t1);
     window.__air.renderAt(0);
-    const bright = window.__air.pixel("mag", x, y)[0];
-    window.__air.renderAt(Sig.nullTime(tissue.t1));
-    const dark = window.__air.pixel("mag", x, y)[0];
-    if (bright < 40 || dark > 4) problems.push(tissue.name + " image " + bright + "→" + dark);
-  });
+    const mag0 = window.__air.pixel("mag", x, y)[0];
+    const phase0 = window.__air.pixel("phase", x, y);
+    window.__air.renderAt(tn);
+    const magN = window.__air.pixel("mag", x, y)[0];
+    window.__air.renderAt(tn - 0.12);
+    const before = window.__air.pixel("phase", x, y);
+    window.__air.renderAt(tn + 0.12);
+    const after = window.__air.pixel("phase", x, y);
+    if (mag0 < 40 || magN > 8) problems.push("csf image " + mag0 + "→" + magN);
+    if (!sameRgb(phase0, BLUE)) problems.push("phase at invert " + phase0.join(","));
+    if (!sameRgb(before, BLUE)) problems.push("phase before null " + before.join(","));
+    if (!sameRgb(after, AMBER)) problems.push("phase after null " + after.join(","));
+  }
+
+  window.__air.renderAt(1.2);
+  const phase = phaseCtx.getImageData(0, 0, nx, ny).data;
+  for (let i = 0; i < phase.length; i += 4) {
+    const rgb = [phase[i], phase[i + 1], phase[i + 2]];
+    if (sameRgb(rgb, [0, 0, 0]) || sameRgb(rgb, AMBER) || sameRgb(rgb, BLUE)) continue;
+    problems.push("phase not binary " + rgb.join(","));
+    break;
+  }
+  let background = 0;
+  for (let i = 0; i < nxy; i++) {
+    if (pdSum[i] > 0) continue;
+    const o = i * 4;
+    if (phase[o] !== 0 || phase[o + 1] !== 0 || phase[o + 2] !== 0) {
+      problems.push("background phase");
+      break;
+    }
+    background++;
+  }
+  if (background < 100) problems.push("background " + background);
+
   window.__air.renderAt(0.2);
   const a = magCtx.getImageData(0, 0, nx, ny).data;
   window.__air.renderAt(0.22);

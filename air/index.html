@@ -52,14 +52,6 @@
 
     .back:hover { color: var(--text); }
 
-    .tissues {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      justify-content: center;
-      margin-bottom: 12px;
-    }
-
     button {
       background: var(--surface);
       color: var(--text);
@@ -71,16 +63,6 @@
       cursor: pointer;
       touch-action: manipulation;
     }
-
-    .tissues button { min-width: 7.2em; }
-
-    .tissues button:hover,
-    .tissues button.active {
-      border-color: var(--accent);
-      background: #182030;
-    }
-
-    .tissues button.active { color: #fff; }
 
     .controls {
       display: flex;
@@ -184,19 +166,9 @@
     .view canvas {
       width: 100%;
       height: auto;
-      aspect-ratio: 1;
       display: block;
       background: #000;
       image-rendering: pixelated;
-    }
-
-    .view canvas.edge {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      background: transparent;
-      pointer-events: none;
     }
 
     .caption, .meta, #status, .lesson, .credit {
@@ -260,9 +232,7 @@
       <h1>AIR</h1>
       <a class="back" href="../index.html">MRcade</a>
     </header>
-    <p class="sub">Attenuated inversion recovery</p>
-
-    <div class="tissues" id="tissues" role="group" aria-label="Tissue to null"></div>
+    <p class="sub">Attenuated inversion recovery · null the CSF</p>
 
     <div class="controls">
       <button type="button" id="invert" disabled title="Invert (I)">Invert</button>
@@ -281,30 +251,28 @@
 
     <div class="panel">
       <canvas id="plot" width="800" height="132"></canvas>
-      <div class="caption">Ideal signal S/ρ = 1 − 2e<sup>−t/T1</sup>. The dot is the null.</div>
+      <div class="caption">CSF signal S/ρ = 1 − 2e<sup>−t/T1</sup>. The dot is the null.</div>
     </div>
 
     <div class="stage">
       <div class="panel">
         <div class="view">
-          <canvas id="mag" width="168" height="168"></canvas>
-          <canvas id="magEdge" class="edge" width="168" height="168"></canvas>
+          <canvas id="mag" width="181" height="217"></canvas>
         </div>
-        <div class="caption">Magnitude |S| · outline is the tissue to null</div>
+        <div class="caption">Magnitude |S|</div>
       </div>
       <div class="panel">
         <div class="view">
-          <canvas id="phase" width="168" height="168"></canvas>
-          <canvas id="phaseEdge" class="edge" width="168" height="168"></canvas>
+          <canvas id="phase" width="181" height="217"></canvas>
         </div>
-        <div class="caption">Phase ∠S · blue inverted, amber recovered</div>
+        <div class="caption">Phase · blue is π, amber is 0</div>
       </div>
     </div>
 
     <p class="meta" id="meta"></p>
     <p id="status">Loading phantom…</p>
-    <p class="lesson">Invert, then excite when the tissue you picked crosses zero. Ideal inversion recovery from equilibrium, TE = 0 and TR = ∞: S = ρ (1 − 2e<sup>−t/T1</sup>). Magnitude is |S| and phase is 0 or π. The score is 100 minus that tissue’s RMSE, in percent of its M<sub>0</sub>. <kbd>I</kbd> inverts. <kbd>Space</kbd> excites.</p>
-    <p class="credit">Single-slice BIfTI head at 3 T. <a href="phantom/head.json">phantom/head.json</a></p>
+    <p class="lesson">Null the CSF. Invert, then excite when the ventricles and sulci cross zero. Gray matter, white matter, and fat stay in the image and recover on their own clocks. Ideal inversion recovery from equilibrium, TE = 0 and TR = ∞. Magnitude fades through the null. Phase is π while the signal is negative and 0 after it crosses, one flat color either way. The score is 100 minus the CSF RMSE, in percent of its M<sub>0</sub>. <kbd>I</kbd> inverts. <kbd>Space</kbd> excites.</p>
+    <p class="credit">BrainWeb subject 04, one 1 mm transversal slice at 3 T (Aubert-Broche, Evans, and Collins, NeuroImage 2006). BIfTI from <a href="https://doi.org/10.5281/zenodo.24977393">10.5281/zenodo.24977393</a>. <a href="phantom/brain.json">phantom/brain.json</a></p>
   </div>
   <script src="phantom/embed.js"></script>
   <script src="signal.js"></script>
