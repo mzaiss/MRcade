@@ -224,7 +224,7 @@ function formatScore(value) {
   return String(value).padStart(3, "0");
 }
 
-function drawPlot(tCursor, showCursor, showCurve) {
+function drawPlot(tCursor, revealed) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const rect = plot.getBoundingClientRect();
   const w = Math.max(2, Math.round(rect.width * dpr));
@@ -254,10 +254,10 @@ function drawPlot(tCursor, showCursor, showCurve) {
   g.lineTo(w - padR, yOf(0));
   g.stroke();
 
-  // The curve stays in the same canvas. It is invisible until Excite, then
-  // hidden again on the next Invert, so the plot box never changes size.
+  // Curve, null dot, and time marker stay in this canvas. They are invisible
+  // until Excite and hidden again on Invert, so the plot box never changes size.
   g.save();
-  g.globalAlpha = showCurve ? 1 : 0;
+  g.globalAlpha = revealed ? 1 : 0;
   g.beginPath();
   g.strokeStyle = csf.color;
   g.lineWidth = 2.4 * dpr;
@@ -276,17 +276,15 @@ function drawPlot(tCursor, showCursor, showCurve) {
   g.beginPath();
   g.arc(xOf(tn), yOf(0), 3.4 * dpr, 0, Math.PI * 2);
   g.fill();
-  g.restore();
 
-  if (showCursor) {
-    const x = xOf(tCursor);
-    g.strokeStyle = "#e6eaf2";
-    g.lineWidth = 1.4 * dpr;
-    g.beginPath();
-    g.moveTo(x, padT);
-    g.lineTo(x, h - padB);
-    g.stroke();
-  }
+  const mark = xOf(tCursor);
+  g.strokeStyle = "#e6eaf2";
+  g.lineWidth = 1.4 * dpr;
+  g.beginPath();
+  g.moveTo(mark, padT);
+  g.lineTo(mark, h - padB);
+  g.stroke();
+  g.restore();
 
   g.fillStyle = "#9fb0cc";
   g.font = 11 * dpr + "px system-ui, sans-serif";
@@ -434,8 +432,7 @@ function frame(ts) {
   }
 
   paintImages();
-  const showCursor = mode === "flip" || mode === "run" || mode === "shot";
-  drawPlot(mode === "flip" ? 0 : currentT(ts), showCursor, mode === "shot");
+  drawPlot(mode === "flip" ? 0 : currentT(ts), mode === "shot");
   paintHud(ts);
   requestAnimationFrame(frame);
 }
@@ -461,6 +458,14 @@ async function main() {
         let n = 0;
         for (let i = 0; i < d.length; i += 4) {
           if (d[i] < 120 && d[i + 1] > 160 && d[i + 2] > 140) n++;
+        }
+        return n;
+      },
+      cursorPixels() {
+        const d = plotCtx.getImageData(0, 0, plot.width, plot.height).data;
+        let n = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i] > 200 && d[i + 1] > 200 && d[i + 2] > 210) n++;
         }
         return n;
       },
@@ -512,11 +517,12 @@ function runSelfTest() {
   if (atStart.score !== 0 || Math.abs(atStart.fraction - 1) > 1e-6) problems.push("csf t0");
   const off = window.__air.scoreAt(Sig.nullTime(csf.t1) + 0.02);
   if (off.score < 990 || off.score >= 999) problems.push("score steps " + off.score);
-  if (window.__air.curvePixels() !== 0) problems.push("curve visible early");
-  drawPlot(Sig.nullTime(csf.t1), true, true);
+  if (window.__air.curvePixels() !== 0 || window.__air.cursorPixels() !== 0) problems.push("plot moving early");
+  drawPlot(Sig.nullTime(csf.t1), true);
   if (window.__air.curvePixels() < 40) problems.push("curve missing");
-  drawPlot(0, false, false);
-  if (window.__air.curvePixels() !== 0) problems.push("curve stuck");
+  if (window.__air.cursorPixels() < 20) problems.push("cursor missing");
+  drawPlot(0, false);
+  if (window.__air.curvePixels() !== 0 || window.__air.cursorPixels() !== 0) problems.push("plot stuck");
 
   const p = csfPixel();
   if (p < 0) problems.push("no csf voxel");
