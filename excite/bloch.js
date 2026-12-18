@@ -88,11 +88,6 @@
     return (Math.acos(z) * 180) / Math.PI;
   }
 
-  function excitationScore(flipDeg) {
-    const err = Math.abs(flipDeg - 90);
-    return Math.round(100 * Math.max(0, 1 - err / 90));
-  }
-
   // Direction of a transverse spin that started on +x. Phase 0 points at lab +x.
   function reference(omega, t) {
     const a = omega * t;
@@ -111,7 +106,6 @@
     samplePulse,
     free,
     flipDegrees,
-    excitationScore,
     reference,
     phase,
   };

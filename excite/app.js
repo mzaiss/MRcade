@@ -12,7 +12,7 @@ const levelsEl = document.getElementById("levels");
 const pulseBtn = document.getElementById("pulse");
 const againBtn = document.getElementById("again");
 const flipEl = document.getElementById("flip");
-const scoreEl = document.getElementById("score");
+const highEl = document.getElementById("high");
 const metaEl = document.getElementById("meta");
 const statusEl = document.getElementById("status");
 const mxyEl = document.getElementById("mxy");
@@ -29,9 +29,9 @@ let perfOrigin = 0;
 let committed = { m: [0, 0, 1], t: 0 };
 let pulse = null;
 let phases = [];
-let score = null;
+let result = null;
+let highScore = null;
 let trail = [];
-let best = LEVELS.map(() => null);
 let started = false;
 
 let azimuth = Math.atan2(5.6, 2.4);
@@ -66,7 +66,7 @@ function reset(ts) {
   committed = { m: [0, 0, 1], t };
   pulse = null;
   phases = [];
-  score = null;
+  result = null;
   trail = [];
 }
 
@@ -83,10 +83,9 @@ function advance(t) {
   };
   phases.push(pulse.alpha);
   pulse = null;
-  if (phases.length >= 3 && score === null) {
-    score = B.excitationScore(B.flipDegrees(committed.m));
-    if (best[levelIndex] === null || score > best[levelIndex]) best[levelIndex] = score;
-    paintMeta();
+  if (phases.length >= 3 && result === null) {
+    result = B.flipDegrees(committed.m);
+    if (highScore === null || Math.abs(result - 90) < Math.abs(highScore - 90)) highScore = result;
   }
 }
 
@@ -127,9 +126,13 @@ function formatDur(sec) {
 
 function paintMeta() {
   const f = LEVELS[levelIndex];
-  let text = "ω₀ = " + f.toFixed(2) + " Hz · sinc " + formatDur(dur);
-  if (best[levelIndex] !== null) text += " · best " + best[levelIndex];
-  metaEl.textContent = text;
+  metaEl.textContent = "ω₀ = " + f.toFixed(2) + " Hz · sinc " + formatDur(dur);
+}
+
+function formatFlip(deg) {
+  const text = Math.max(0, Math.min(180, deg)).toFixed(2);
+  const dot = text.indexOf(".");
+  return text.slice(0, dot).padStart(3, "0") + text.slice(dot);
 }
 
 function deg(alpha) {
@@ -141,19 +144,23 @@ function deg(alpha) {
 function paintHud(m, t) {
   const flip = B.flipDegrees(m);
   const mxy = Math.hypot(m[0], m[1]);
-  flipEl.textContent = flip.toFixed(1) + "°";
+  flipEl.textContent = formatFlip(flip) + "°";
   mxyEl.textContent = "|Mxy| " + mxy.toFixed(2);
   mxEl.textContent = "Mx " + m[0].toFixed(2);
   mzEl.textContent = "Mz " + m[2].toFixed(2);
 
-  scoreEl.className = "";
   flipEl.className = "";
-  if (score === null) {
-    scoreEl.textContent = "—";
+  if (result !== null) {
+    const err = Math.abs(result - 90);
+    flipEl.className = err < 0.5 ? "good" : err < 5 ? "ok" : "poor";
+  }
+  if (highScore === null) {
+    highEl.textContent = "—";
+    highEl.className = "";
   } else {
-    scoreEl.textContent = String(score);
-    scoreEl.className = score >= 95 ? "good" : score >= 70 ? "ok" : "poor";
-    if (score >= 95) flipEl.className = "good";
+    highEl.textContent = formatFlip(highScore) + "°";
+    const err = Math.abs(highScore - 90);
+    highEl.className = err < 0.5 ? "good" : err < 5 ? "ok" : "";
   }
 
   pips.forEach((pip, i) => {
@@ -165,17 +172,18 @@ function paintHud(m, t) {
   pulseBtn.disabled = !!pulse || phases.length >= 3;
   pulseBtn.textContent = pulse ? "sinc…" : "30° sinc";
 
-  if (score !== null) {
+  if (result !== null) {
     const caught = phases.map((a) => deg(a) + "°").join(", ");
-    statusEl.textContent = "Flip " + flip.toFixed(1) + "°. Score " + score + ". Phases " + caught + ".";
+    const mark = highScore === result ? " High score." : "";
+    statusEl.textContent = "Flip " + formatFlip(result) + "°." + mark + " Phases " + caught + ".";
   } else if (phases.length === 0) {
     statusEl.textContent = hot
       ? "Now — fire the first 30° sinc."
       : "Fire as the cyan spin crosses the white tick.";
   } else if (phases.length === 1) {
-    statusEl.textContent = "Flip " + flip.toFixed(1) + "°. Match that phase twice more.";
+    statusEl.textContent = "Flip " + formatFlip(flip) + "°. Match that phase twice more.";
   } else {
-    statusEl.textContent = "Flip " + flip.toFixed(1) + "°. One more pulse on that phase.";
+    statusEl.textContent = "Flip " + formatFlip(flip) + "°. One more pulse on that phase.";
   }
 }
 
