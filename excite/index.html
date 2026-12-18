@@ -262,7 +262,7 @@
     <div class="caption">Lab frame · drag to look around · double-click resets the view</div>
 
     <div class="controls">
-      <button type="button" id="pulse">30° pulse</button>
+      <button type="button" id="pulse">30° sinc</button>
       <div class="pips" id="pips" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="readout">
         <div>
@@ -279,7 +279,7 @@
 
     <p class="meta" id="meta"></p>
     <p id="status"></p>
-    <p class="lesson">Three 30° pulses in the lab frame. The cyan spin precesses at ω₀ and each pulse lasts 0.1/ω₀. Catch the same phase three times and the tips add to a 90° excitation. The score is how close the flip comes to 90°. Press <kbd>Space</kbd> to fire. Pick a frequency; the level stays where you put it.</p>
+    <p class="lesson">Three 30° pulses in the lab frame. Each one is a single-lobe sinc lasting 0.1/ω₀, so the tip is slow at the edges and fast at the peak. The cyan spin precesses at ω₀. Catch the same phase three times and the tips add to a 90° excitation. The score is how close the flip comes to 90°. Press <kbd>Space</kbd> to fire. Pick a frequency; the level stays where you put it.</p>
     <p class="credit">Spin view in the spirit of <a href="https://www.drcmr.dk/BlochSimulator/">Lars G. Hanson's Bloch Simulator</a>.</p>
   </div>
   <script src="bloch.js"></script>

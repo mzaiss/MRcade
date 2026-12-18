@@ -127,7 +127,7 @@ function formatDur(sec) {
 
 function paintMeta() {
   const f = LEVELS[levelIndex];
-  let text = "ω₀ = " + f.toFixed(2) + " Hz · pulse " + formatDur(dur);
+  let text = "ω₀ = " + f.toFixed(2) + " Hz · sinc " + formatDur(dur);
   if (best[levelIndex] !== null) text += " · best " + best[levelIndex];
   metaEl.textContent = text;
 }
@@ -163,14 +163,14 @@ function paintHud(m, t) {
   const hot = !pulse && phases.length < 3 && circDist(B.phase(omega, t), targetAlpha()) < HOT;
   pulseBtn.classList.toggle("hot", hot);
   pulseBtn.disabled = !!pulse || phases.length >= 3;
-  pulseBtn.textContent = pulse ? "30°…" : "30° pulse";
+  pulseBtn.textContent = pulse ? "sinc…" : "30° sinc";
 
   if (score !== null) {
     const caught = phases.map((a) => deg(a) + "°").join(", ");
     statusEl.textContent = "Flip " + flip.toFixed(1) + "°. Score " + score + ". Phases " + caught + ".";
   } else if (phases.length === 0) {
     statusEl.textContent = hot
-      ? "Now — fire the first 30° pulse."
+      ? "Now — fire the first 30° sinc."
       : "Fire as the cyan spin crosses the white tick.";
   } else if (phases.length === 1) {
     statusEl.textContent = "Flip " + flip.toFixed(1) + "°. Match that phase twice more.";
@@ -233,7 +233,17 @@ requestAnimationFrame(frame);
 
 function pushTrail(m, t) {
   const windowSec = Math.max(dur * 2.2, 1 / LEVELS[levelIndex]);
-  if (!trail.length || t - trail[trail.length - 1].t > 0.012) {
+  const step = pulse ? dur / 48 : 0.016;
+  const last = trail.length ? trail[trail.length - 1].t : t - step;
+  if (pulse && t > last + step) {
+    const start = Math.max(last + step, pulse.t0);
+    let guard = 0;
+    for (let s = start; s < t - step * 0.25 && guard < 80; s += step, guard++) {
+      const ms = B.samplePulse(pulse.m0, omega, pulse.t0, pulse.alpha, pulse.dur, s);
+      trail.push({ m: ms, t: s });
+    }
+  }
+  if (!trail.length || t - trail[trail.length - 1].t >= step * 0.5) {
     trail.push({ m: [m[0], m[1], m[2]], t });
   }
   const keep = t - windowSec;
