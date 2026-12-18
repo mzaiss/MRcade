@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Excite!</title>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --surface: #141821;
+      --border: #232a36;
+      --text: #e6eaf2;
+      --muted: #9fb0cc;
+      --accent: #2d6cdf;
+      --gold: #f0c14a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px 16px 32px;
+    }
+
+    .wrap { max-width: 760px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    h1 { font-size: 1.35rem; font-weight: 650; letter-spacing: 0.03em; }
+
+    .back {
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-decoration: none;
+    }
+
+    .back:hover { color: var(--text); }
+
+    .levels {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    button, .levels button {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font: inherit;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .levels button { min-width: 4.8em; }
+
+    .levels button:hover,
+    .levels button.active {
+      border-color: var(--accent);
+      background: #182030;
+    }
+
+    .levels button.active { color: #fff; }
+
+    .view {
+      position: relative;
+      width: min(100%, 560px);
+      margin: 0 auto;
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      display: block;
+      background: #000;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    canvas:active { cursor: grabbing; }
+
+    .meters {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      text-align: right;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      pointer-events: none;
+      text-shadow: 0 1px 2px #000;
+    }
+
+    #mxy { color: #fff; }
+    #mx { color: #ff4d4d; }
+    #mz { color: #b5b5b5; }
+
+    .caption {
+      margin-top: 6px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      align-items: center;
+      justify-content: center;
+      margin-top: 14px;
+    }
+
+    #pulse {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 650;
+      padding: 12px 22px;
+      min-width: 9.2em;
+      touch-action: manipulation;
+    }
+
+    #pulse.hot {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #1c1403;
+      box-shadow: 0 0 0 4px rgba(240, 193, 74, 0.28);
+    }
+
+    #pulse:disabled {
+      opacity: 0.45;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    #again { padding: 12px 14px; }
+
+    .readout {
+      display: flex;
+      gap: 16px;
+      min-width: 9em;
+    }
+
+    .readout div { text-align: center; }
+
+    .readout span {
+      display: block;
+      font-variant-numeric: tabular-nums;
+      font-weight: 650;
+      font-size: 1.35rem;
+      letter-spacing: 0.02em;
+    }
+
+    .readout small {
+      color: var(--muted);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    #score.good, #flip.good { color: #8fdb6a; }
+    #score.ok { color: var(--gold); }
+    #score.poor { color: #e7a0a0; }
+
+    .pips { display: flex; gap: 6px; align-items: center; }
+
+    .pips i {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid #5a6a82;
+      display: block;
+    }
+
+    .pips i.on { background: var(--accent); border-color: var(--accent); }
+    .pips i.busy { background: var(--gold); border-color: var(--gold); }
+
+    .meta, #status, .lesson, .credit {
+      text-align: center;
+    }
+
+    .meta {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    kbd {
+      font-family: inherit;
+      font-size: 0.75rem;
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      padding: 0 5px;
+      color: var(--text);
+    }
+
+    #status {
+      margin-top: 8px;
+      min-height: 2.7em;
+      font-size: 0.95rem;
+      line-height: 1.35;
+    }
+
+    .lesson {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .credit {
+      margin-top: 18px;
+      color: #5a6a82;
+      font-size: 0.72rem;
+    }
+
+    .credit a { color: #7f93b0; }
+
+    @media (max-width: 640px) {
+      .readout span { font-size: 1.15rem; }
+      #pulse { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Excite!</h1>
+      <a class="back" href="../index.html">MRcade</a>
+    </header>
+
+    <div class="levels" id="levels" role="group" aria-label="Precession frequency"></div>
+
+    <div class="view">
+      <canvas id="view" width="800" height="800"></canvas>
+      <div class="meters">
+        <div id="mxy">|Mxy| 0.00</div>
+        <div id="mx">Mx 0.00</div>
+        <div id="mz">Mz 1.00</div>
+      </div>
+    </div>
+    <div class="caption">Lab frame · drag to look around · double-click resets the view</div>
+
+    <div class="controls">
+      <button type="button" id="pulse">30° pulse</button>
+      <div class="pips" id="pips" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="readout">
+        <div>
+          <span id="flip">0.0°</span>
+          <small>flip</small>
+        </div>
+        <div>
+          <span id="score">—</span>
+          <small>score</small>
+        </div>
+      </div>
+      <button type="button" id="again">Try again</button>
+    </div>
+
+    <p class="meta" id="meta"></p>
+    <p id="status"></p>
+    <p class="lesson">Three 30° pulses in the lab frame. The cyan spin precesses at ω₀ and each pulse lasts 0.1/ω₀. Catch the same phase three times and the tips add to a 90° excitation. The score is how close the flip comes to 90°. Press <kbd>Space</kbd> to fire. Pick a frequency; the level stays where you put it.</p>
+    <p class="credit">Spin view in the spirit of <a href="https://www.drcmr.dk/BlochSimulator/">Lars G. Hanson's Bloch Simulator</a>.</p>
+  </div>
+  <script src="bloch.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
