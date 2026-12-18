@@ -22,7 +22,7 @@ Offline: open `kemojis/index.html`. Phone controller: see [kemojis/README.md](./
 
 <a href="https://mzaiss.github.io/MRcade/kartist/"><img src="kartist/thumbnail.gif" alt="Kartist" width="270" align="right"></a>
 
-Vector shape editor with a live RGB k-space view. Add presets (including a simple brain), draw strokes, move shapes, set size, thickness, fill, and color. Rotate in 0.5° steps. Display magnitude as linear, flat log, log, or deep log.
+Vector shape editor with a live RGB k-space view. Add presets (including a simple brain), draw strokes, move shapes, set size, thickness, fill, and color. Toggle rotate for 1° per calculation. Display magnitude as linear, flat log, log, or deep log.
 
 Open `kartist/index.html`. No server required.
 

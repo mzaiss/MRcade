@@ -50,6 +50,7 @@ let selected = -1;
 let angle = 0;
 let tool = "move";
 let pending = false;
+let spinning = false;
 let drag = null;
 let draft = null;
 
@@ -673,7 +674,7 @@ function rotatePoint(x, y, theta) {
   return [CX + dx * c - dy * s, CY + dx * s + dy * c];
 }
 
-function rotateObject(deltaDeg) {
+function applyRotation(deltaDeg) {
   angle = (angle + deltaDeg) % 360;
   if (angle < 0) angle += 360;
   const theta = (deltaDeg * Math.PI) / 180;
@@ -694,7 +695,6 @@ function rotateObject(deltaDeg) {
     }
   }
   angleEl.textContent = angle.toFixed(1) + "°";
-  schedule();
 }
 
 function pathPoly(pts) {
@@ -818,7 +818,9 @@ function schedule() {
   pending = true;
   requestAnimationFrame(() => {
     pending = false;
+    if (spinning) applyRotation(1);
     render();
+    if (spinning) schedule();
   });
 }
 
@@ -970,28 +972,24 @@ document.querySelectorAll('input[name="compose"]').forEach((el) => {
 syncComposeUi();
 
 const rotateBtn = document.getElementById("rotate");
-let rotateTimer = 0;
-function stopRotateRepeat() {
-  if (rotateTimer) {
-    clearInterval(rotateTimer);
-    rotateTimer = 0;
-  }
+
+function setSpinning(on) {
+  spinning = on;
+  rotateBtn.classList.toggle("active", spinning);
+  rotateBtn.setAttribute("aria-pressed", spinning ? "true" : "false");
+  if (spinning) schedule();
 }
-rotateBtn.addEventListener("pointerdown", (e) => {
-  e.preventDefault();
-  rotateObject(0.5);
-  stopRotateRepeat();
-  rotateTimer = setInterval(() => rotateObject(0.5), 30);
-});
-rotateBtn.addEventListener("pointerup", stopRotateRepeat);
-rotateBtn.addEventListener("pointerleave", stopRotateRepeat);
-rotateBtn.addEventListener("pointercancel", stopRotateRepeat);
+
+rotateBtn.addEventListener("click", () => setSpinning(!spinning));
 
 displayEl.addEventListener("change", schedule);
 
 window.addEventListener("keydown", (e) => {
-  if (e.target instanceof HTMLInputElement) return;
-  if (e.key === "r" || e.key === "R") rotateObject(e.shiftKey ? -0.5 : 0.5);
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
+  if (e.key === "r" || e.key === "R") {
+    if (!e.repeat) setSpinning(!spinning);
+    return;
+  }
   if (e.key === "m" || e.key === "M") setTool("move");
   if (e.key === "d" || e.key === "D") setTool("draw");
   if (e.key === "e" || e.key === "E") setTool("erase");

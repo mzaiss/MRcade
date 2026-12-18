@@ -49,9 +49,9 @@
     .presets,     .tools, .compose {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 4px;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 8px;
     }
 
     .compose {
@@ -69,9 +69,9 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 7px 10px;
+      padding: 4px 8px;
       font: inherit;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       cursor: pointer;
     }
 
@@ -82,9 +82,9 @@
 
     button.active { color: #fff; }
 
-    #rotate { background: var(--accent); border-color: var(--accent); color: #fff; }
+    #rotate.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
-    .check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .check { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 
     input[type="range"] { width: 90px; accent-color: var(--accent); }
     input:disabled { opacity: 0.35; }
@@ -267,7 +267,7 @@
         grid-row: 3;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 4px;
         min-width: 0;
         max-height: 42dvh;
         overflow-x: hidden;
@@ -276,9 +276,9 @@
         -webkit-overflow-scrolling: touch;
         padding:
           0
-          max(10px, env(safe-area-inset-right))
-          calc(10px + env(safe-area-inset-bottom))
-          max(10px, env(safe-area-inset-left));
+          max(8px, env(safe-area-inset-right))
+          calc(6px + env(safe-area-inset-bottom))
+          max(8px, env(safe-area-inset-left));
         background: #10141b;
         border-top: 1px solid var(--border);
       }
@@ -287,7 +287,7 @@
 
       .presets, .tools, .compose {
         margin: 0;
-        gap: 8px;
+        gap: 4px;
       }
 
       .presets {
@@ -295,10 +295,10 @@
         top: 0;
         z-index: 2;
         background: #10141b;
-        margin-left: calc(-1 * max(10px, env(safe-area-inset-left)));
-        margin-right: calc(-1 * max(10px, env(safe-area-inset-right)));
-        padding: 10px max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left));
-        box-shadow: 0 8px 0 #10141b;
+        margin-left: calc(-1 * max(8px, env(safe-area-inset-left)));
+        margin-right: calc(-1 * max(8px, env(safe-area-inset-right)));
+        padding: 6px max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left));
+        box-shadow: 0 4px 0 #10141b;
       }
 
       .presets {
@@ -314,26 +314,26 @@
       .presets { scroll-snap-type: x proximity; }
 
       button, .check {
-        min-height: 40px;
-        padding: 8px 12px;
-        font-size: 0.95rem;
+        min-height: 32px;
+        padding: 3px 8px;
+        font-size: 0.78rem;
         touch-action: manipulation;
       }
 
       button:active { background: #182030; border-color: var(--accent); }
 
-      input[type="range"] { width: 112px; }
+      input[type="range"] { width: 84px; }
 
       select, input[type="file"] { font-size: 16px; }
 
       input[type="file"] { max-width: none; }
 
       input[type="color"] {
-        width: 36px;
-        height: 28px;
+        width: 26px;
+        height: 20px;
       }
 
-      .angle { font-size: 0.95rem; }
+      .angle { font-size: 0.78rem; }
     }
   </style>
 </head>
@@ -369,7 +369,7 @@
       <label class="check">Color <input id="color" type="color" value="#0100ff"></label>
       <label class="check">Size <input id="size" type="range" min="8" max="150" value="36"></label>
       <label class="check">Thick <input id="thick" type="range" min="1" max="40" value="8"></label>
-      <button type="button" id="rotate">Rotate</button>
+      <button type="button" id="rotate" aria-pressed="false">Rotate</button>
       <span class="angle" id="angle">0°</span>
       <label class="check">Display
         <select id="display">
