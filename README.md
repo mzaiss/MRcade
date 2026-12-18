@@ -42,7 +42,7 @@ Open `excite/index.html`. No server required. Space fires a pulse.
 
 <a href="https://mzaiss.github.io/MRcade/air/"><img src="air/thumbnail.gif" alt="AIR" width="270" align="right"></a>
 
-Attenuated inversion recovery on a single-slice BIfTI head. Invert, watch magnitude and phase recover, and excite when the tissue you picked crosses zero. Fat, white matter, gray matter, or CSF. The score is 100 minus that tissue's RMSE, in percent of M₀.
+Attenuated inversion recovery on one axial slice of a BrainWeb brain. Invert, watch magnitude and phase recover, and excite when CSF crosses zero. Phase is π or 0 and flips at the null. The score is 100 minus the CSF RMSE, in percent of M₀.
 
 Open `air/index.html`. No server required. I inverts. Space excites.
 

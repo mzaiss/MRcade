@@ -1,0 +1,45 @@
+{
+  "$schema": "https://raw.githubusercontent.com/mrx-org/bifti-phantoms/refs/heads/main/bifti-phantom-v1.schema.json",
+  "units": {
+    "gyro": "MHz/T",
+    "B0": "T",
+    "T1": "s",
+    "T2": "s",
+    "T2'": "s",
+    "ADC": "10^-3 mm^2/s",
+    "dB0": "Hz",
+    "B1+": "rel",
+    "B1-": "rel"
+  },
+  "system": {
+    "gyro": 42.5764,
+    "B0": 3.0
+  },
+  "tissues": {
+    "gm": {
+      "density": "brain_density.nii.gz[0]",
+      "T1": 1.5600000000000003,
+      "T2": 0.083
+    },
+    "wm": {
+      "density": "brain_density.nii.gz[1]",
+      "T1": 0.8299999999999998,
+      "T2": 0.075
+    },
+    "csf": {
+      "density": "brain_density.nii.gz[2]",
+      "T1": 4.16,
+      "T2": 1.6499999999999997
+    },
+    "vessels": {
+      "density": "brain_density.nii.gz[3]",
+      "T1": 4.16,
+      "T2": 1.6499999999999997
+    },
+    "fat": {
+      "density": "brain_density.nii.gz[4]",
+      "T1": 0.3700000000000001,
+      "T2": 0.125
+    }
+  }
+}
