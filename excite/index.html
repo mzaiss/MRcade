@@ -156,8 +156,8 @@
 
     .readout {
       display: flex;
-      gap: 16px;
-      min-width: 9em;
+      gap: 18px;
+      min-width: 12em;
     }
 
     .readout div { text-align: center; }
@@ -177,9 +177,9 @@
       text-transform: uppercase;
     }
 
-    #score.good, #flip.good { color: #8fdb6a; }
-    #score.ok { color: var(--gold); }
-    #score.poor { color: #e7a0a0; }
+    #flip.good, #high.good { color: #8fdb6a; }
+    #flip.ok, #high.ok { color: var(--gold); }
+    #flip.poor { color: #e7a0a0; }
 
     .pips { display: flex; gap: 6px; align-items: center; }
 
@@ -262,16 +262,16 @@
     <div class="caption">Lab frame · drag to look around · double-click resets the view</div>
 
     <div class="controls">
-      <button type="button" id="pulse">30° pulse</button>
+      <button type="button" id="pulse">30° sinc</button>
       <div class="pips" id="pips" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="readout">
         <div>
-          <span id="flip">0.0°</span>
-          <small>flip</small>
+          <span id="flip">000.00°</span>
+          <small>score</small>
         </div>
         <div>
-          <span id="score">—</span>
-          <small>score</small>
+          <span id="high">—</span>
+          <small>high score</small>
         </div>
       </div>
       <button type="button" id="again">Try again</button>
@@ -279,7 +279,7 @@
 
     <p class="meta" id="meta"></p>
     <p id="status"></p>
-    <p class="lesson">Three 30° pulses in the lab frame. The cyan spin precesses at ω₀ and each pulse lasts 0.1/ω₀. Catch the same phase three times and the tips add to a 90° excitation. The score is how close the flip comes to 90°. Press <kbd>Space</kbd> to fire. Pick a frequency; the level stays where you put it.</p>
+    <p class="lesson">Three 30° pulses in the lab frame. Each one is a single-lobe sinc lasting 0.1/ω₀, so the tip is slow at the edges and fast at the peak. The cyan spin precesses at ω₀. Catch the same phase three times and the tips add to a 90° excitation. The score is the flip angle, shown to five digits. The closest one to 90° this session stays up as the high score. Press <kbd>Space</kbd> to fire. Pick a frequency; the level stays where you put it.</p>
     <p class="credit">Spin view in the spirit of <a href="https://www.drcmr.dk/BlochSimulator/">Lars G. Hanson's Bloch Simulator</a>.</p>
   </div>
   <script src="bloch.js"></script>
