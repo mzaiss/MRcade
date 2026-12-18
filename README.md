@@ -28,6 +28,16 @@ Open `kartist/index.html`. No server required.
 
 <br clear="both">
 
+### [Excite!](https://mzaiss.github.io/MRcade/excite/)
+
+<a href="https://mzaiss.github.io/MRcade/excite/"><img src="excite/thumbnail.gif" alt="Excite!" width="270" align="right"></a>
+
+Lab-frame excitation. A spin precesses at ω₀ and you fire three 30° pulses, each lasting 0.1/ω₀. Time them on the same phase so they add to a 90° flip. The score is how close the flip angle comes to 90°. Levels run 0.25 Hz, 0.50 Hz, 0.75 Hz, and so on. Choose a level. It stays until you pick another.
+
+Open `excite/index.html`. No server required. Space fires a pulse.
+
+<br clear="both">
+
 ## Requirements
 
 - A current desktop browser
