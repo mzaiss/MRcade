@@ -34,15 +34,16 @@
     return { rmse, m0, fraction };
   }
 
-  // 100 at a perfect null, 0 when |S| is still a full M0.
-  function scorePercent(fraction) {
-    return Math.max(0, Math.round(100 * (1 - fraction)));
+  // 999 at a perfect null, 0 when |S| is still a full M0.
+  // Three digits, so a few milliseconds off the null still changes the score.
+  function scorePoints(fraction) {
+    return Math.max(0, Math.min(999, Math.round(999 * (1 - fraction))));
   }
 
   root.AirSignal = {
     longitudinal,
     nullTime,
     tissueRmse,
-    scorePercent,
+    scorePoints,
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

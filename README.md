@@ -42,7 +42,7 @@ Open `excite/index.html`. No server required. Space fires a pulse.
 
 <a href="https://mzaiss.github.io/MRcade/air/"><img src="air/thumbnail.gif" alt="AIR" width="270" align="right"></a>
 
-Attenuated inversion recovery on one axial slice of a BrainWeb brain. Invert, watch magnitude and phase recover, and excite when CSF crosses zero. Phase is π or 0 and flips at the null. The score is 100 minus the CSF RMSE, in percent of M₀.
+Attenuated inversion recovery on one axial slice of a BrainWeb brain. Invert, watch magnitude and phase recover, and excite when CSF crosses zero. Phase is π or 0 and flips at the null. The score runs from 000 to 999. 999 is a perfect CSF null. The signal curve appears only after you excite.
 
 Open `air/index.html`. No server required. I inverts. Space excites.
 

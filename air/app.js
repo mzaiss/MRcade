@@ -220,7 +220,11 @@ function fillRecovery(t) {
   }
 }
 
-function drawPlot(tCursor, showCursor) {
+function formatScore(value) {
+  return String(value).padStart(3, "0");
+}
+
+function drawPlot(tCursor, showCursor, showCurve) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const rect = plot.getBoundingClientRect();
   const w = Math.max(2, Math.round(rect.width * dpr));
@@ -250,6 +254,10 @@ function drawPlot(tCursor, showCursor) {
   g.lineTo(w - padR, yOf(0));
   g.stroke();
 
+  // The curve stays in the same canvas. It is invisible until Excite, then
+  // hidden again on the next Invert, so the plot box never changes size.
+  g.save();
+  g.globalAlpha = showCurve ? 1 : 0;
   g.beginPath();
   g.strokeStyle = csf.color;
   g.lineWidth = 2.4 * dpr;
@@ -268,6 +276,7 @@ function drawPlot(tCursor, showCursor) {
   g.beginPath();
   g.arc(xOf(tn), yOf(0), 3.4 * dpr, 0, Math.PI * 2);
   g.fill();
+  g.restore();
 
   if (showCursor) {
     const x = xOf(tCursor);
@@ -310,8 +319,8 @@ function paintHud(ts) {
   scoreEl.className = "";
   if (score === null) setText(scoreEl, "—");
   else {
-    setText(scoreEl, String(score.value));
-    scoreEl.className = score.value >= 95 ? "good" : score.value >= 80 ? "ok" : "poor";
+    setText(scoreEl, formatScore(score.value));
+    scoreEl.className = score.value >= 950 ? "good" : score.value >= 800 ? "ok" : "poor";
   }
 
   setText(
@@ -321,7 +330,7 @@ function paintHud(ts) {
       " s · null " +
       Sig.nullTime(csf.t1).toFixed(3) +
       " s · best " +
-      (best == null ? "—" : best)
+      (best == null ? "—" : formatScore(best))
   );
 
   if (!ready) return;
@@ -346,7 +355,7 @@ function paintHud(ts) {
       "CSF RMSE " +
         rmsePct +
         "% of M₀. Score " +
-        score.value +
+        formatScore(score.value) +
         ". Excited at " +
         score.t.toFixed(3) +
         " s, null at " +
@@ -373,7 +382,7 @@ function excite(ts) {
   if (mode !== "run") return;
   const t = Math.max(0, (ts - runStart) / 1000);
   const result = Sig.tissueRmse(csf.density, csf.t1, t);
-  const value = Sig.scorePercent(result.fraction);
+  const value = Sig.scorePoints(result.fraction);
   score = { value, fraction: result.fraction, t, name: csf.name };
   if (best == null || value > best) best = value;
   shotT = t;
@@ -426,7 +435,7 @@ function frame(ts) {
 
   paintImages();
   const showCursor = mode === "flip" || mode === "run" || mode === "shot";
-  drawPlot(mode === "flip" ? 0 : currentT(ts), showCursor);
+  drawPlot(mode === "flip" ? 0 : currentT(ts), showCursor, mode === "shot");
   paintHud(ts);
   requestAnimationFrame(frame);
 }
@@ -445,7 +454,15 @@ async function main() {
       ny,
       scoreAt(t) {
         const result = Sig.tissueRmse(csf.density, csf.t1, t);
-        return { fraction: result.fraction, score: Sig.scorePercent(result.fraction) };
+        return { fraction: result.fraction, score: Sig.scorePoints(result.fraction) };
+      },
+      curvePixels() {
+        const d = plotCtx.getImageData(0, 0, plot.width, plot.height).data;
+        let n = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i] < 120 && d[i + 1] > 160 && d[i + 2] > 140) n++;
+        }
+        return n;
       },
       pixel(which, x, y) {
         const ctx = which === "phase" ? phaseCtx : magCtx;
@@ -490,9 +507,16 @@ function sameRgb(got, want) {
 function runSelfTest() {
   const problems = [];
   const atNull = window.__air.scoreAt(Sig.nullTime(csf.t1));
-  if (atNull.score !== 100 || atNull.fraction > 1e-6) problems.push("csf null " + atNull.fraction);
+  if (atNull.score !== 999 || atNull.fraction > 1e-6) problems.push("csf null " + atNull.score);
   const atStart = window.__air.scoreAt(0);
   if (atStart.score !== 0 || Math.abs(atStart.fraction - 1) > 1e-6) problems.push("csf t0");
+  const off = window.__air.scoreAt(Sig.nullTime(csf.t1) + 0.02);
+  if (off.score < 990 || off.score >= 999) problems.push("score steps " + off.score);
+  if (window.__air.curvePixels() !== 0) problems.push("curve visible early");
+  drawPlot(Sig.nullTime(csf.t1), true, true);
+  if (window.__air.curvePixels() < 40) problems.push("curve missing");
+  drawPlot(0, false, false);
+  if (window.__air.curvePixels() !== 0) problems.push("curve stuck");
 
   const p = csfPixel();
   if (p < 0) problems.push("no csf voxel");
