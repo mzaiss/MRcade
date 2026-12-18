@@ -310,9 +310,7 @@ function paintHud(ts) {
   exciteBtn.classList.toggle("hot", mode === "run" && fraction < HOT);
   setText(invertBtn, mode === "flip" ? "Inverting…" : "Invert");
 
-  if (mode === "eq" || mode === "arm") setText(clockEl, "—");
-  else if (mode === "flip") setText(clockEl, "0.000 s");
-  else setText(clockEl, t.toFixed(3) + " s");
+  setText(clockEl, mode === "shot" ? t.toFixed(3) + " s" : "—");
 
   scoreEl.className = "";
   if (score === null) setText(scoreEl, "—");
@@ -343,7 +341,7 @@ function paintHud(ts) {
       statusEl,
       fraction < HOT
         ? "Now — CSF is near the null."
-        : "TI " + t.toFixed(3) + " s. Excite when CSF crosses zero."
+        : "Excite when CSF crosses zero."
     );
   } else if (score) {
     const rmsePct = (score.fraction * 100).toFixed(1);

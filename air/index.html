@@ -129,6 +129,8 @@
       text-transform: uppercase;
     }
 
+    #clock { min-width: 8ch; }
+
     #score.good { color: #8fdb6a; }
     #score.ok { color: var(--gold); }
     #score.poor { color: #e7a0a0; }
@@ -272,7 +274,7 @@
 
     <p class="meta" id="meta"></p>
     <p id="status">Loading phantom…</p>
-    <p class="lesson">Null the CSF. Invert, then excite when the ventricles and sulci cross zero. Nothing in the plot moves until you excite, and Invert clears it. Gray matter, white matter, and fat stay in the image and recover on their own clocks. Ideal inversion recovery from equilibrium, TE = 0 and TR = ∞. Magnitude fades through the null. Phase is π while the signal is negative and 0 after it crosses, one flat color either way. The score runs from 000 to 999. 999 is a perfect null. <kbd>I</kbd> inverts. <kbd>Space</kbd> excites.</p>
+    <p class="lesson">Null the CSF. Invert, then excite when the ventricles and sulci cross zero. The plot and the TI stay blank until you excite, and Invert clears them. Gray matter, white matter, and fat stay in the image and recover on their own clocks. Ideal inversion recovery from equilibrium, TE = 0 and TR = ∞. Magnitude fades through the null. Phase is π while the signal is negative and 0 after it crosses, one flat color either way. The score runs from 000 to 999. 999 is a perfect null. <kbd>I</kbd> inverts. <kbd>Space</kbd> excites.</p>
     <p class="credit">BrainWeb subject 04, one 1 mm transversal slice at 3 T (Aubert-Broche, Evans, and Collins, NeuroImage 2006). BIfTI from <a href="https://doi.org/10.5281/zenodo.24977393">10.5281/zenodo.24977393</a>. <a href="phantom/brain.json">phantom/brain.json</a></p>
   </div>
   <script src="phantom/embed.js"></script>
