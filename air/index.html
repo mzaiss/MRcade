@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AIR</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230b0d10'/%3E%3Ccircle cx='8' cy='8' r='5' fill='none' stroke='%232d6cdf' stroke-width='1.6'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --surface: #141821;
+      --border: #232a36;
+      --text: #e6eaf2;
+      --muted: #9fb0cc;
+      --accent: #2d6cdf;
+      --gold: #f0c14a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px 16px 20px;
+    }
+
+    .wrap { max-width: 920px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    h1 { font-size: 1.35rem; font-weight: 650; letter-spacing: 0.03em; }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-bottom: 10px;
+    }
+
+    .back {
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-decoration: none;
+    }
+
+    .back:hover { color: var(--text); }
+
+    .tissues {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    button {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font: inherit;
+      font-size: 0.82rem;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .tissues button { min-width: 7.2em; }
+
+    .tissues button:hover,
+    .tissues button.active {
+      border-color: var(--accent);
+      background: #182030;
+    }
+
+    .tissues button.active { color: #fff; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    #invert, #excite {
+      font-size: 1.05rem;
+      font-weight: 650;
+      padding: 12px 22px;
+      min-width: 8.2em;
+    }
+
+    #invert {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    #excite:not(:disabled) {
+      background: #243044;
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    #excite.hot:not(:disabled) {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #1c1403;
+      box-shadow: 0 0 0 4px rgba(240, 193, 74, 0.28);
+    }
+
+    #invert:disabled, #excite:disabled {
+      opacity: 0.45;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .readout {
+      display: flex;
+      gap: 16px;
+      min-width: 9em;
+    }
+
+    .readout div { text-align: center; min-width: 4.6em; }
+
+    .readout span {
+      display: block;
+      font-variant-numeric: tabular-nums;
+      font-weight: 650;
+      font-size: 1.35rem;
+      letter-spacing: 0.02em;
+    }
+
+    .readout small {
+      color: var(--muted);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    #score.good { color: #8fdb6a; }
+    #score.ok { color: var(--gold); }
+    #score.poor { color: #e7a0a0; }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    #plot {
+      width: 100%;
+      height: 108px;
+      display: block;
+      background: #0b0d10;
+      border-radius: 6px;
+    }
+
+    .stage {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      max-width: 720px;
+      margin: 10px auto 0;
+    }
+
+    .view {
+      position: relative;
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .view canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      display: block;
+      background: #000;
+      image-rendering: pixelated;
+    }
+
+    .view canvas.edge {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    .caption, .meta, #status, .lesson, .credit {
+      text-align: center;
+    }
+
+    .caption {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    .meta {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    #status {
+      margin-top: 8px;
+      min-height: 2.7em;
+      font-size: 0.95rem;
+      line-height: 1.35;
+    }
+
+    .lesson {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .credit {
+      margin-top: 18px;
+      color: #5a6a82;
+      font-size: 0.72rem;
+    }
+
+    .credit a { color: #7f93b0; }
+
+    kbd {
+      font-family: inherit;
+      font-size: 0.75rem;
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      padding: 0 5px;
+      color: var(--text);
+    }
+
+    @media (max-width: 720px) {
+      .stage { grid-template-columns: 1fr; }
+      .readout span { font-size: 1.15rem; }
+      #invert, #excite { font-size: 1rem; flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>AIR</h1>
+      <a class="back" href="../index.html">MRcade</a>
+    </header>
+    <p class="sub">Attenuated inversion recovery</p>
+
+    <div class="tissues" id="tissues" role="group" aria-label="Tissue to null"></div>
+
+    <div class="controls">
+      <button type="button" id="invert" disabled title="Invert (I)">Invert</button>
+      <button type="button" id="excite" disabled title="Excite (Space)">Excite</button>
+      <div class="readout">
+        <div>
+          <span id="clock">—</span>
+          <small>TI</small>
+        </div>
+        <div>
+          <span id="score">—</span>
+          <small>score</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <canvas id="plot" width="800" height="132"></canvas>
+      <div class="caption">Ideal signal S/ρ = 1 − 2e<sup>−t/T1</sup>. The dot is the null.</div>
+    </div>
+
+    <div class="stage">
+      <div class="panel">
+        <div class="view">
+          <canvas id="mag" width="168" height="168"></canvas>
+          <canvas id="magEdge" class="edge" width="168" height="168"></canvas>
+        </div>
+        <div class="caption">Magnitude |S| · outline is the tissue to null</div>
+      </div>
+      <div class="panel">
+        <div class="view">
+          <canvas id="phase" width="168" height="168"></canvas>
+          <canvas id="phaseEdge" class="edge" width="168" height="168"></canvas>
+        </div>
+        <div class="caption">Phase ∠S · blue inverted, amber recovered</div>
+      </div>
+    </div>
+
+    <p class="meta" id="meta"></p>
+    <p id="status">Loading phantom…</p>
+    <p class="lesson">Invert, then excite when the tissue you picked crosses zero. Ideal inversion recovery from equilibrium, TE = 0 and TR = ∞: S = ρ (1 − 2e<sup>−t/T1</sup>). Magnitude is |S| and phase is 0 or π. The score is 100 minus that tissue’s RMSE, in percent of its M<sub>0</sub>. <kbd>I</kbd> inverts. <kbd>Space</kbd> excites.</p>
+    <p class="credit">Single-slice BIfTI head at 3 T. <a href="phantom/head.json">phantom/head.json</a></p>
+  </div>
+  <script src="phantom/embed.js"></script>
+  <script src="signal.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
