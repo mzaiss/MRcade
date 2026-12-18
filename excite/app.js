@@ -168,7 +168,6 @@ function paintHud(m, t) {
   });
 
   const hot = !pulse && phases.length < 3 && circDist(B.phase(omega, t), targetAlpha()) < HOT;
-  pulseBtn.classList.toggle("hot", hot);
   pulseBtn.disabled = !!pulse || phases.length >= 3;
   pulseBtn.textContent = pulse ? "sinc…" : "30° sinc";
 
@@ -369,7 +368,7 @@ function draw(m, t) {
     ctx.fill();
   }
 
-  drawPhaseMarks(cam, t);
+  drawPhaseMarks(cam);
   drawLabels(cam);
   badge();
 }
@@ -440,33 +439,11 @@ function stroke3(cam, a, b, color, width) {
   ctx.setLineDash([]);
 }
 
-function drawPhaseMarks(cam, t) {
-  const target = targetAlpha();
-  const hot = !pulse && phases.length < 3 && circDist(B.phase(omega, t), target) < HOT;
-  ctx.save();
-  ctx.shadowColor = hot ? "rgba(255, 220, 120, 0.95)" : "rgba(255, 196, 70, 0.55)";
-  ctx.shadowBlur = hot ? canvas.height * 0.03 : canvas.height * 0.012;
-  strokeArc(cam, target, HOT, hot ? "#ffe7a3" : "#f0c14a", hot ? 7.5 : 5.5);
-  drawTick(cam, target, "#fffdf6", 1);
-  ctx.restore();
+function drawPhaseMarks(cam) {
+  drawTick(cam, targetAlpha(), "#fffdf6", 1);
   if (phases.length && circDist(phases[0], 0) > 0.14) {
     drawTick(cam, 0, "rgba(255,255,255,0.55)", 0.72);
   }
-}
-
-function strokeArc(cam, alpha, half, color, width) {
-  ctx.beginPath();
-  const steps = 16;
-  for (let i = 0; i <= steps; i++) {
-    const a = alpha - half + (2 * half * i) / steps;
-    const p = project(phasePoint(a, 1.2), cam);
-    if (i === 0) ctx.moveTo(p.x, p.y);
-    else ctx.lineTo(p.x, p.y);
-  }
-  ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(width, canvas.height * 0.0035);
-  ctx.lineCap = "round";
-  ctx.stroke();
 }
 
 function drawTick(cam, alpha, color, scale) {
