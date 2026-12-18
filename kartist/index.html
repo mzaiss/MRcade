@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d10">
   <title>Kartist</title>
   <style>
     :root {
@@ -12,6 +13,7 @@
       --text: #e6eaf2;
       --muted: #9fb0cc;
       --accent: #2d6cdf;
+      color-scheme: dark;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -156,8 +158,182 @@
       font-size: 0.75rem;
     }
 
-    @media (max-width: 720px) {
-      .stage { grid-template-columns: 1fr; }
+    .caption .short { display: none; }
+
+    @media (max-width: 840px), (max-height: 640px) {
+      html, body { height: 100%; }
+
+      body {
+        height: 100dvh;
+        min-height: 100dvh;
+        overflow: hidden;
+        padding: 0;
+      }
+
+      .wrap {
+        max-width: none;
+        height: 100%;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+      }
+
+      header {
+        grid-row: 1;
+        margin: 0;
+        padding:
+          max(8px, env(safe-area-inset-top))
+          max(12px, env(safe-area-inset-right))
+          6px
+          max(12px, env(safe-area-inset-left));
+      }
+
+      h1 { font-size: 1.05rem; }
+
+      .frame {
+        grid-row: 2;
+        min-height: 0;
+        min-width: 0;
+        overflow: hidden;
+        container: stage / size;
+        display: flex;
+        margin: 0 max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left));
+      }
+
+      .stage {
+        flex: 1 1 auto;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+      }
+
+      /* Stack when that makes each square larger than a side-by-side pair. */
+      @container stage (aspect-ratio < 1) {
+        .stage { flex-direction: column; }
+      }
+
+      .panel {
+        width: max-content;
+        max-width: 100%;
+        height: auto;
+        min-width: 0;
+        min-height: 0;
+        padding: 6px 6px 4px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        overflow: hidden;
+      }
+
+      .fit { display: contents; }
+
+      .view {
+        --sq: min(
+          calc((100cqw - 8px) / 2 - 14px),
+          calc(100cqh - 36px)
+        );
+        width: var(--sq);
+        height: var(--sq);
+        aspect-ratio: 1 / 1;
+        flex: none;
+      }
+
+      @container stage (aspect-ratio < 1) {
+        .view {
+          --sq: min(
+            calc(100cqw - 16px),
+            calc((100cqh - 8px) / 2 - 30px)
+          );
+        }
+      }
+
+      .caption {
+        flex: none;
+        margin-top: 4px;
+        font-size: 0.68rem;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+
+      .caption .long { display: none; }
+      .caption .short { display: inline; }
+
+      .dock {
+        grid-row: 3;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+        max-height: 42dvh;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding:
+          0
+          max(10px, env(safe-area-inset-right))
+          calc(10px + env(safe-area-inset-bottom))
+          max(10px, env(safe-area-inset-left));
+        background: #10141b;
+        border-top: 1px solid var(--border);
+      }
+
+      .dock > * { flex: none; }
+
+      .presets, .tools, .compose {
+        margin: 0;
+        gap: 8px;
+      }
+
+      .presets {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #10141b;
+        margin-left: calc(-1 * max(10px, env(safe-area-inset-left)));
+        margin-right: calc(-1 * max(10px, env(safe-area-inset-right)));
+        padding: 10px max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left));
+        box-shadow: 0 8px 0 #10141b;
+      }
+
+      .presets {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+      }
+
+      .presets::-webkit-scrollbar { display: none; }
+
+      .presets button { flex: none; scroll-snap-align: start; }
+      .presets { scroll-snap-type: x proximity; }
+
+      button, .check {
+        min-height: 40px;
+        padding: 8px 12px;
+        font-size: 0.95rem;
+        touch-action: manipulation;
+      }
+
+      button:active { background: #182030; border-color: var(--accent); }
+
+      input[type="range"] { width: 112px; }
+
+      select, input[type="file"] { font-size: 16px; }
+
+      input[type="file"] { max-width: none; }
+
+      input[type="color"] {
+        width: 36px;
+        height: 28px;
+      }
+
+      .angle { font-size: 0.95rem; }
     }
   </style>
 </head>
@@ -168,6 +344,7 @@
       <a class="back" href="../index.html">MRcade</a>
     </header>
 
+    <div class="dock">
     <div class="presets" id="presets">
       <button type="button" data-preset="disk">Disk</button>
       <button type="button" data-preset="square">Square</button>
@@ -212,20 +389,27 @@
       <label class="check"><input type="radio" name="compose" value="mask" disabled> Last shape = mask</label>
       <label class="check"><input type="radio" name="compose" value="inverse" disabled> Last shape = inverse mask</label>
     </div>
+    </div>
 
+    <div class="frame">
     <div class="stage">
       <div class="panel">
-        <div class="view">
-          <canvas id="object" width="256" height="256"></canvas>
+        <div class="fit">
+          <div class="view">
+            <canvas id="object" width="256" height="256"></canvas>
+          </div>
         </div>
         <div class="caption">Object</div>
       </div>
       <div class="panel">
-        <div class="view">
-          <canvas id="kspace" width="256" height="256"></canvas>
+        <div class="fit">
+          <div class="view">
+            <canvas id="kspace" width="256" height="256"></canvas>
+          </div>
         </div>
-        <div class="caption">RGB k-space magnitude, DC at center</div>
+        <div class="caption"><span class="long">RGB k-space magnitude, DC at center</span><span class="short">k-space</span></div>
       </div>
+    </div>
     </div>
   </div>
   <script src="fft.js"></script>
